@@ -25,6 +25,13 @@ Independent Django REST backend for the G&H VENTURES, GH Alexa, and GH Bharat Di
 
 5. Open `http://127.0.0.1:8000/admin/` to manage site details, sections, categories, subcategories, service cards, brand logos, and uploaded images.
 
+## GH Alexa homepage content
+
+- Edit the Alexa site's `Homepage` fields to manage its first banner slide: title, copy, and image.
+- To add more carousel slides, add `SiteSection` entries on the Alexa website with a `section_key` starting with `banner-` (for example, `banner-appliance-care`). Set the title, copy, image, image alt text, display order, and active status. Active banner sections appear after the main Homepage slide.
+- The Alexa homepage service tiles and service groups are generated from the existing category, subcategory, and service-card entries. Add or edit those items in the dashboard; no code or database migration is needed for content changes.
+- The carousel controls appear when there is more than one active slide. Deactivate a banner section to hide it without deleting it.
+
 The starter-content command uses `get_or_create`, so running it again will not overwrite edits already made in the admin. The map embed field stays empty until the verified office pin is supplied.
 
 ## API and access

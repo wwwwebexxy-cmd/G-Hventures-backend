@@ -23,6 +23,17 @@ class ImagePreviewAdminMixin:
         )
 
 
+class SiteSectionHelpMixin:
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "section_key":
+            kwargs["help_text"] = (
+                "For GH Alexa homepage carousel slides, start the key with 'banner-' "
+                "(for example, banner-appliance-care). The main Homepage image/title "
+                "is the first slide; active banner sections follow it in sort order."
+            )
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+
 class CategoryInline(admin.TabularInline):
     model = Category
     extra = 0
@@ -31,7 +42,7 @@ class CategoryInline(admin.TabularInline):
     prepopulated_fields = {"slug": ("name",)}
 
 
-class SiteSectionInline(admin.StackedInline):
+class SiteSectionInline(SiteSectionHelpMixin, admin.StackedInline):
     model = SiteSection
     extra = 0
     fields = ("section_key", "title", "body", "image", "image_alt", "sort_order", "is_active")
@@ -136,7 +147,7 @@ class ServiceCardAdmin(ImagePreviewAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(SiteSection)
-class SiteSectionAdmin(ImagePreviewAdminMixin, admin.ModelAdmin):
+class SiteSectionAdmin(ImagePreviewAdminMixin, SiteSectionHelpMixin, admin.ModelAdmin):
     list_display = ("title", "site", "section_key", "sort_order", "is_active")
     list_filter = ("site", "is_active")
     search_fields = ("title", "section_key", "body", "site__name")

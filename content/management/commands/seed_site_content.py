@@ -106,12 +106,17 @@ CATALOG = {
             "Appliance Care",
             "appliance",
             [
-                ("Air Conditioner", ["AC service and repair", "AC installation", "AC gas refill"]),
-                ("Refrigerator", ["Refrigerator repair", "Refrigerator maintenance"]),
-                ("Washing Machine", ["Washing machine repair", "Washing machine installation"]),
-                ("Television", ["LED TV repair", "TV installation"]),
-                ("Water Purifier", ["RO service and repair", "RO filter replacement"]),
+                ("Air Conditioner", ["AC service and repair", "AC installation", "AC gas refill", "AC maintenance"]),
+                ("Refrigerator", ["Refrigerator repair", "Refrigerator maintenance", "Fridge cooling enquiry"]),
+                ("Washing Machine", ["Washing machine repair", "Washing machine installation", "Washer maintenance"]),
+                ("Television", ["LED TV repair", "TV installation", "Wall mount installation"]),
+                ("Water Purifier", ["RO service and repair", "RO filter replacement", "Water purifier installation"]),
                 ("Microwave", ["Microwave oven repair", "Microwave maintenance"]),
+                ("Kitchen Chimney", ["Chimney repair and service", "Kitchen chimney cleaning"]),
+                ("Geyser", ["Geyser repair and service", "Geyser installation"]),
+                ("Air Purifier", ["Air purifier service", "Air purifier filter replacement"]),
+                ("Vacuum Cleaner", ["Vacuum cleaner repair", "Vacuum cleaner service"]),
+                ("Annual Maintenance", ["Appliance maintenance enquiry", "Annual maintenance plan enquiry"]),
             ],
         ),
         (
@@ -120,6 +125,8 @@ CATALOG = {
             [
                 ("Salon at Home", ["At-home beauty service enquiry", "Hair care service enquiry"]),
                 ("Bridal and Makeup", ["Makeup service enquiry", "Bridal service enquiry"]),
+                ("Facial and Skin Care", ["Facial service enquiry", "Skin care service enquiry"]),
+                ("Manicure and Pedicure", ["Manicure service enquiry", "Pedicure service enquiry"]),
             ],
         ),
         (
@@ -128,6 +135,8 @@ CATALOG = {
             [
                 ("Home Cleaning", ["Home cleaning enquiry", "Deep cleaning enquiry"]),
                 ("Pest Control", ["Pest control service enquiry"]),
+                ("Sofa and Carpet Care", ["Sofa cleaning enquiry", "Carpet cleaning enquiry"]),
+                ("Kitchen and Bathroom", ["Kitchen cleaning enquiry", "Bathroom cleaning enquiry"]),
             ],
         ),
         (
@@ -137,6 +146,8 @@ CATALOG = {
                 ("Electrical", ["Electrician service enquiry"]),
                 ("Plumbing", ["Plumber service enquiry"]),
                 ("Carpentry", ["Carpenter service enquiry"]),
+                ("Painting", ["Home painting enquiry"]),
+                ("General Home Repairs", ["Minor home repair enquiry", "Installation assistance enquiry"]),
             ],
         ),
     ],
