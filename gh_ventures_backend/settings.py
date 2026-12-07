@@ -20,7 +20,7 @@ if not DEBUG and (not SECRET_KEY or SECRET_KEY.startswith("replace-")):
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in the backend .env before production.")
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "content.admin_config.GHVenturesAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -110,7 +110,7 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 CORS_URLS_REGEX = r"^/api/.*$"
-CORS_ALLOW_CREDENTIALS = False
+CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")

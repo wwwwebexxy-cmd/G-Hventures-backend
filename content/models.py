@@ -82,6 +82,8 @@ class Category(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=120)
     description = models.TextField(blank=True)
+    hero_title = models.CharField(max_length=180, blank=True)
+    hero_copy = models.TextField(blank=True)
     image = models.ImageField(
         upload_to="categories/",
         blank=True,
@@ -109,8 +111,59 @@ class Category(models.Model):
         return f"{self.site.name}: {self.name}"
 
 
+class Banner(models.Model):
+    site = models.ForeignKey(Site, related_name="banners", on_delete=models.CASCADE)
+    category = models.ForeignKey(
+        Category,
+        related_name="banners",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+    )
+    title = models.CharField(max_length=180)
+    body = models.TextField(blank=True)
+    image = models.ImageField(
+        upload_to="banners/",
+        blank=True,
+        null=True,
+        validators=[validate_uploaded_image],
+    )
+    image_alt = models.CharField(max_length=180, blank=True)
+    button_label = models.CharField(max_length=80, blank=True)
+    button_url = models.CharField(max_length=240, blank=True)
+    show_on_homepage = models.BooleanField(default=False)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def clean(self):
+        super().clean()
+        if self.category_id and self.site_id and self.category.site_id != self.site_id:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"category": "Choose a category from the selected website."})
+
+    def save(self, *args, **kwargs):
+        if self.category_id:
+            self.site_id = self.category.site_id
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        target = self.category.name if self.category_id else "Homepage"
+        return f"{self.site.name}: {target} — {self.title}"
+
+
 class Subcategory(models.Model):
     category = models.ForeignKey(Category, related_name="subcategories", on_delete=models.CASCADE)
+    parent = models.ForeignKey(
+        "self",
+        related_name="children",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+    )
     name = models.CharField(max_length=110)
     slug = models.SlugField(max_length=130)
     description = models.TextField(blank=True)
@@ -134,13 +187,35 @@ class Subcategory(models.Model):
         verbose_name = "subcategory"
         verbose_name_plural = "subcategories"
 
+    def clean(self):
+        super().clean()
+        if self.parent_id and self.category_id and self.parent.category_id != self.category_id:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"parent": "Nested service groups must stay in the same category."})
+
+        ancestor = self.parent
+        visited = set()
+        while ancestor is not None:
+            if ancestor.pk and ancestor.pk in visited:
+                break
+            if self.pk and ancestor.pk == self.pk:
+                from django.core.exceptions import ValidationError
+
+                raise ValidationError({"parent": "A service group cannot be its own ancestor."})
+            if ancestor.pk:
+                visited.add(ancestor.pk)
+            ancestor = ancestor.parent
+
     def save(self, *args, **kwargs):
+        if self.parent_id:
+            self.category_id = self.parent.category_id
         if not self.slug:
             self.slug = slugify(self.name)
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.category.name}: {self.name}"
+        return f"{self.parent.name if self.parent_id else self.category.name}: {self.name}"
 
 
 class ServiceCard(models.Model):
@@ -148,6 +223,11 @@ class ServiceCard(models.Model):
     title = models.CharField(max_length=140)
     slug = models.SlugField(max_length=160)
     description = models.TextField(blank=True)
+    detail_points = models.TextField(
+        blank=True,
+        help_text="Enter one customer-facing detail per line.",
+    )
+    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     image = models.ImageField(
         upload_to="services/",
         blank=True,
@@ -156,6 +236,7 @@ class ServiceCard(models.Model):
     )
     image_alt = models.CharField(max_length=180, blank=True)
     whatsapp_message = models.CharField(max_length=240, blank=True)
+    is_featured = models.BooleanField(default=False)
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 

@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
 
-from content.models import Category, ServiceCard, Site, SiteSection, Subcategory
+from content.models import Banner, Category, ServiceCard, Site, SiteSection, Subcategory
 
 
 CONTACT = {
@@ -107,7 +107,7 @@ CATALOG = {
             "appliance",
             [
                 ("Air Conditioner", ["AC service and repair", "AC installation", "AC gas refill", "AC maintenance"]),
-                ("Refrigerator", ["Refrigerator repair", "Refrigerator maintenance", "Fridge cooling enquiry"]),
+                ("Refrigerator", []),
                 ("Washing Machine", ["Washing machine repair", "Washing machine installation", "Washer maintenance"]),
                 ("Television", ["LED TV repair", "TV installation", "Wall mount installation"]),
                 ("Water Purifier", ["RO service and repair", "RO filter replacement", "Water purifier installation"]),
@@ -166,12 +166,142 @@ CATALOG = {
             "Digital Point",
             "point",
             [
+                    ("Digital Center", ["Digital Center service enquiry"]),
                 ("Digital Kendra", ["Digital Kendra service enquiry"]),
                 ("Digital Store", ["Digital Store product enquiry"]),
-                ("Jan Aushadhi Information", ["Jan Aushadhi service enquiry"]),
+                    ("Ayurvedic Center", ["Ayurvedic Center service enquiry"]),
+                    ("Jan Aushadhi Kendra", ["Jan Aushadhi service enquiry"]),
+            ],
+        ),
+        (
+            "Business & Tax Services",
+            "business",
+            [
+                (
+                    "GST Services",
+                    [
+                        "GST Registration and Certificate", "GSTR 10", "GST Reconciliation",
+                        "GST Return Filing", "GST Return Filing (Regular)", "GST Audit", "GSTR 8",
+                        "GST Surrender", "GSTR 7", "IEC Amendment", "E-way Bill",
+                        "GST Annual Return (GSTR 9 / 9A)", "GST Cash Refund",
+                    ],
+                ),
+                (
+                    "Company Registration",
+                    [
+                        "Sole Proprietorship", "Partnership Deed", "Limited Liability Partnership (LLP)",
+                        "Public Limited Company", "Section 8 Company", "Partnership Registration",
+                        "One Person Company", "Private Limited Company", "Nidhi Company", "PAN and TAN",
+                    ],
+                ),
+                (
+                    "CA Services",
+                    [
+                        "Accounting", "Advance Tax", "CA Certification", "DIN", "RERA Registration",
+                        "ROC E-Filing", "FSSAI Registration", "GEM Registration", "IEC Registration",
+                        "Income Tax Audit", "Income Tax Return", "TDS Services", "Trademark Registration",
+                        "Balance Sheet", "Profit and Loss Account",
+                    ],
+                ),
+                (
+                    "Registration Services",
+                    [
+                        "Digital Signature", "MSME Registration", "Trade License", "Professional Tax",
+                        "LUT Filing", "Trust Audit",
+                    ],
+                ),
+                (
+                    "Online Seller Onboarding",
+                    ["Amazon Seller Onboarding Assistance", "ONDC Seller Onboarding Assistance"],
+                ),
+            ],
+        ),
+        (
+            "Loan Services",
+            "loans",
+            [("Loan Assistance", ["Mudra Loan", "Personal Loan", "Business Loan", "Home Loan", "Loan Against Property"])],
+        ),
+        (
+            "Recharge & Bill Payments",
+            "recharge",
+            [
+                (
+                    "Recharge and Utility Payments",
+                    [
+                        "Prepaid Mobile Recharge", "Postpaid Mobile Bill Payment", "DTH Recharge",
+                        "Data Card Recharge", "Gas Pipeline Bill Payment", "Electricity Bill Payment",
+                        "Insurance Premium Payment",
+                    ],
+                )
+            ],
+        ),
+        (
+            "Travel Services",
+            "travel",
+            [
+                (
+                    "Travel Booking",
+                    [
+                        "Flight Ticket Booking", "Hotel Booking", "Holiday Package Booking",
+                        "Travel Insurance", "Train Ticket Booking", "Passport Sewa Assistance",
+                    ],
+                )
+            ],
+        ),
+        (
+            "Banking Services",
+            "banking",
+            [
+                (
+                    "Banking and Identity",
+                    ["Domestic Money Transfer", "Aadhaar Enabled Payment System (AePS)", "PAN Card Services"],
+                )
+            ],
+        ),
+        (
+            "Education Services",
+            "education",
+            [
+                (
+                    "Learning Support",
+                    ["Online Study Module for All Classes", "Handwriting Improvement Program"],
+                )
             ],
         ),
     ],
+}
+
+HOMEPAGE_BANNERS = [
+    {
+        "title": "Appliance care, right at home.",
+        "body": "Explore trusted appliance repair, installation and maintenance services.",
+        "category_slug": "appliance-care",
+        "sort_order": 0,
+        "button_label": "Explore appliance care",
+        "button_url": "/alexa/appliance-care",
+    },
+    {
+        "title": "Beauty services on your schedule.",
+        "body": "Find at-home beauty and personal care services for your needs.",
+        "category_slug": "beauty-care",
+        "sort_order": 1,
+        "button_label": "Explore beauty care",
+        "button_url": "/alexa/beauty-care",
+    },
+    {
+        "title": "A little help around the home.",
+        "body": "Connect with local home care and handyman services in Hubballi–Dharwad.",
+        "category_slug": "home-care",
+        "sort_order": 2,
+        "button_label": "Explore home care",
+        "button_url": "/alexa/home-care",
+    },
+]
+
+FEATURED_SERVICES = {
+    "AC service and repair",
+    "At-home beauty service enquiry",
+    "Home cleaning enquiry",
 }
 
 
@@ -205,21 +335,114 @@ class Command(BaseCommand):
                     defaults={"name": category_name, "icon_key": icon_key, "sort_order": category_order},
                 )
                 for subcategory_order, (subcategory_name, service_titles) in enumerate(subcategory_data):
-                    subcategory, _ = Subcategory.objects.get_or_create(
-                        category=category,
-                        slug=slugify(subcategory_name),
-                        defaults={"name": subcategory_name, "sort_order": subcategory_order},
-                    )
+                    legacy_jan_aushadhi = None
+                    if site_slug == "bharat" and subcategory_name == "Jan Aushadhi Kendra":
+                        legacy_jan_aushadhi = Subcategory.objects.filter(
+                            category=category,
+                            slug="jan-aushadhi-information",
+                        ).first()
+
+                    if legacy_jan_aushadhi:
+                        subcategory = legacy_jan_aushadhi
+                        if legacy_jan_aushadhi.name == "Jan Aushadhi Information":
+                            legacy_jan_aushadhi.name = subcategory_name
+                            legacy_jan_aushadhi.save(update_fields=("name",))
+                            duplicate, _ = Subcategory.objects.get_or_create(
+                                category=category,
+                                slug=slugify(subcategory_name),
+                                defaults={"name": subcategory_name, "sort_order": subcategory_order},
+                            )
+                            if duplicate.pk != legacy_jan_aushadhi.pk and duplicate.is_active:
+                                duplicate.is_active = False
+                                duplicate.save(update_fields=("is_active",))
+                    else:
+                        subcategory, _ = Subcategory.objects.get_or_create(
+                            category=category,
+                            slug=slugify(subcategory_name),
+                            defaults={"name": subcategory_name, "sort_order": subcategory_order},
+                        )
                     for service_order, title in enumerate(service_titles):
+                        seller_service = title.startswith(("Amazon Seller", "ONDC Seller"))
+                        details = (
+                            "Seller eligibility and platform policies apply.\n"
+                            "Our team can guide onboarding and catalog listing; approval and fees are set by the platform."
+                            if seller_service
+                            else (
+                                "Required documents and eligibility depend on the selected service.\n"
+                                "Confirm applicable charges and processing details with our team before proceeding."
+                                if site_slug == "bharat"
+                                else "Contact us on WhatsApp to confirm availability and service details."
+                            )
+                        )
                         ServiceCard.objects.get_or_create(
                             subcategory=subcategory,
                             slug=slugify(title),
                             defaults={
                                 "title": title,
-                                "description": "Contact us on WhatsApp to confirm availability and details.",
+                                "description": (
+                                    "Get assistance with seller account setup and product catalog listing."
+                                    if seller_service
+                                    else "Contact us on WhatsApp to confirm availability, documents and details."
+                                ),
+                                "detail_points": details,
                                 "whatsapp_message": f"Hello, I would like to enquire about {title}.",
                                 "sort_order": service_order,
+                                "is_featured": title in FEATURED_SERVICES,
                             },
                         )
+
+        appliance = Category.objects.filter(site=sites["alexa"], slug="appliance-care").first()
+        if appliance:
+            refrigerator, _ = Subcategory.objects.get_or_create(
+                category=appliance,
+                slug="refrigerator",
+                defaults={"name": "Refrigerator", "sort_order": 1},
+            )
+            refrigeration, _ = Subcategory.objects.get_or_create(
+                category=appliance,
+                parent=refrigerator,
+                slug="refrigeration",
+                defaults={"name": "Refrigeration", "sort_order": 0},
+            )
+            installation, _ = Subcategory.objects.get_or_create(
+                category=appliance,
+                parent=refrigerator,
+                slug="installation",
+                defaults={"name": "Installation", "sort_order": 1},
+            )
+            ServiceCard.objects.filter(
+                subcategory=refrigerator,
+                slug__in=("refrigerator-repair", "refrigerator-maintenance", "fridge-cooling-enquiry"),
+            ).update(subcategory=refrigeration)
+            ServiceCard.objects.get_or_create(
+                subcategory=installation,
+                slug="refrigerator-installation",
+                defaults={
+                    "title": "Refrigerator installation",
+                    "description": "Contact us on WhatsApp to confirm availability and details.",
+                    "whatsapp_message": "Hello, I would like to enquire about refrigerator installation.",
+                    "sort_order": 0,
+                },
+            )
+
+        alexa_site = sites["alexa"]
+        for banner_data in HOMEPAGE_BANNERS:
+            category = Category.objects.filter(
+                site=alexa_site,
+                slug=banner_data["category_slug"],
+            ).first()
+            if not category:
+                continue
+            title = banner_data["title"]
+            defaults = {key: value for key, value in banner_data.items() if key != "category_slug"}
+            Banner.objects.get_or_create(
+                site=alexa_site,
+                title=title,
+                defaults={
+                    **defaults,
+                    "category": category,
+                    "show_on_homepage": True,
+                },
+            )
 
         self.stdout.write(self.style.SUCCESS("Starter content is ready. Existing admin edits were preserved."))

@@ -2,7 +2,7 @@ from django.db.models import Prefetch
 from rest_framework.permissions import AllowAny
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
-from .models import Category, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
+from .models import Banner, Category, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
 from .serializers import SiteSerializer
 
 
@@ -15,6 +15,7 @@ class SiteViewSet(ReadOnlyModelViewSet):
 
     def get_queryset(self):
         active_services = ServiceCard.objects.filter(is_active=True).order_by("sort_order", "title")
+        active_banners = Banner.objects.filter(is_active=True).order_by("sort_order", "id")
         active_subcategories = (
             Subcategory.objects.filter(is_active=True)
             .order_by("sort_order", "name")
@@ -23,13 +24,21 @@ class SiteViewSet(ReadOnlyModelViewSet):
         active_categories = (
             Category.objects.filter(is_active=True)
             .order_by("sort_order", "name")
-            .prefetch_related(Prefetch("subcategories", queryset=active_subcategories))
+            .prefetch_related(
+                Prefetch("subcategories", queryset=active_subcategories, to_attr="all_subcategories"),
+                Prefetch("banners", queryset=active_banners, to_attr="active_banners"),
+            )
         )
         return (
             Site.objects.filter(is_published=True)
             .order_by("sort_order", "name")
             .prefetch_related(
                 Prefetch("categories", queryset=active_categories),
+                Prefetch(
+                    "banners",
+                    queryset=active_banners.filter(show_on_homepage=True),
+                    to_attr="homepage_banners",
+                ),
                 Prefetch(
                     "sections",
                     queryset=SiteSection.objects.filter(is_active=True).order_by("sort_order", "title"),
