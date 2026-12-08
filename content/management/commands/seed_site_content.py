@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.utils.text import slugify
 
 from content.models import Banner, Category, ServiceCard, Site, SiteSection, Subcategory
@@ -271,6 +272,25 @@ CATALOG = {
     ],
 }
 
+CATEGORY_IMAGES = {
+    "alexa": {
+        "appliance-care": ("appliance-care.webp", "GH Alexa technician servicing a home air conditioner"),
+        "beauty-care": ("beauty-care.webp", "GH Alexa beauty professional providing a facial at home"),
+        "home-care": ("home-care.webp", "GH Alexa home-care professional cleaning a sofa"),
+        "handyman": ("handyman.webp", "GH Alexa electrician completing a home repair"),
+    },
+    "bharat": {
+        "digital-services": ("digital-services.webp", "Local digital-services professional helping a customer online"),
+        "digital-point": ("digital-point.webp", "Welcoming neighborhood digital-service counter"),
+        "business-tax-services": ("business-tax.webp", "Local business owner speaking with a services advisor"),
+        "loan-services": ("loans.webp", "Customer reviewing a business plan with a financial advisor"),
+        "recharge-bill-payments": ("recharge.webp", "Customer receiving help with a mobile payment"),
+        "travel-services": ("travel.webp", "Couple planning a trip with a local travel advisor"),
+        "banking-services": ("banking.webp", "Customer using a neighborhood banking service"),
+        "education-services": ("education.webp", "Tutor helping a student study at home"),
+    },
+}
+
 HOMEPAGE_BANNERS = [
     {
         "title": "Appliance care, right at home.",
@@ -329,11 +349,29 @@ class Command(BaseCommand):
         for site_slug, categories in CATALOG.items():
             site = sites[site_slug]
             for category_order, (category_name, icon_key, subcategory_data) in enumerate(categories):
+                category_slug = slugify(category_name)
+                image_data = CATEGORY_IMAGES.get(site_slug, {}).get(category_slug)
+                category_defaults = {"name": category_name, "icon_key": icon_key, "sort_order": category_order}
+                if image_data:
+                    category_defaults.update({
+                        "image": f"categories/{image_data[0]}",
+                        "image_alt": image_data[1],
+                    })
                 category, _ = Category.objects.get_or_create(
                     site=site,
-                    slug=slugify(category_name),
-                    defaults={"name": category_name, "icon_key": icon_key, "sort_order": category_order},
+                    slug=category_slug,
+                    defaults=category_defaults,
                 )
+                if image_data:
+                    changed_fields = []
+                    if not category.image:
+                        category.image = f"categories/{image_data[0]}"
+                        changed_fields.append("image")
+                    if not category.image_alt:
+                        category.image_alt = image_data[1]
+                        changed_fields.append("image_alt")
+                    if changed_fields:
+                        category.save(update_fields=changed_fields)
                 for subcategory_order, (subcategory_name, service_titles) in enumerate(subcategory_data):
                     legacy_jan_aushadhi = None
                     if site_slug == "bharat" and subcategory_name == "Jan Aushadhi Kendra":
@@ -444,5 +482,30 @@ class Command(BaseCommand):
                     "show_on_homepage": True,
                 },
             )
+
+        brand_categories = Category.objects.filter(site__slug__in=CATEGORY_IMAGES.keys()).exclude(image="")
+        for category in brand_categories:
+            for subcategory in Subcategory.objects.filter(category=category).filter(
+                Q(image__isnull=True) | Q(image="")
+            ):
+                subcategory.image = category.image.name
+                subcategory.image_alt = subcategory.image_alt or f"{subcategory.name} service group"
+                subcategory.save(update_fields=("image", "image_alt"))
+
+            for service in ServiceCard.objects.filter(subcategory__category=category).filter(
+                Q(image__isnull=True) | Q(image="")
+            ):
+                service.image = category.image.name
+                service.image_alt = service.image_alt or f"{service.title} service"
+                service.save(update_fields=("image", "image_alt"))
+
+        for banner in Banner.objects.filter(site__slug__in=CATEGORY_IMAGES.keys()).filter(
+            Q(image__isnull=True) | Q(image="")
+        ):
+            banner_category = banner.category or brand_categories.filter(site=banner.site).first()
+            if banner_category and banner_category.image:
+                banner.image = banner_category.image.name
+                banner.image_alt = banner.image_alt or banner.title
+                banner.save(update_fields=("image", "image_alt"))
 
         self.stdout.write(self.style.SUCCESS("Starter content is ready. Existing admin edits were preserved."))

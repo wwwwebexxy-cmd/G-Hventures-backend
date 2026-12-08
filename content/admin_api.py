@@ -129,7 +129,9 @@ class SuperuserModelViewSet(viewsets.ModelViewSet):
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
 
-class AdminSiteViewSet(SuperuserModelViewSet):
+class AdminSiteViewSet(viewsets.ReadOnlyModelViewSet):
+    authentication_classes = (SessionAuthentication,)
+    permission_classes = (IsActiveSuperuser,)
     queryset = Site.objects.all()
     serializer_class = AdminSiteSerializer
 
