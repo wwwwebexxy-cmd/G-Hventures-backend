@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Banner, Category, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
+from .models import Banner, Category, CustomerReview, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
 
 
 class AbsoluteImageUrlMixin:
@@ -111,7 +111,7 @@ class CategorySerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer):
     def get_banners(self, obj):
         banners = getattr(obj, "active_banners", None)
         if banners is None:
-            banners = obj.banners.filter(is_active=True).order_by("sort_order", "id")
+            banners = obj.banners.filter(is_active=True).exclude(placement=Banner.Placement.PROMO).order_by("sort_order", "id")
         return BannerSerializer(banners, many=True, context=self.context).data
 
 
@@ -137,13 +137,26 @@ class PartnerBrandSerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer)
         return self.absolute_image_url(obj.image)
 
 
+class CustomerReviewSerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CustomerReview
+        fields = ("id", "customer_name", "service_name", "location", "quote", "rating", "image_url", "image_alt")
+
+    def get_image_url(self, obj):
+        return self.absolute_image_url(obj.image)
+
+
 class SiteSerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer):
     logo_url = serializers.SerializerMethodField()
     hero_image_url = serializers.SerializerMethodField()
     categories = CategorySerializer(many=True, read_only=True)
     sections = SiteSectionSerializer(many=True, read_only=True)
     partner_brands = PartnerBrandSerializer(many=True, read_only=True)
+    customer_reviews = CustomerReviewSerializer(many=True, read_only=True)
     banners = serializers.SerializerMethodField()
+    promo_banners = serializers.SerializerMethodField()
 
     class Meta:
         model = Site
@@ -161,6 +174,7 @@ class SiteSerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer):
             "hero_image_url",
             "hero_image_alt",
             "banners",
+            "promo_banners",
             "phone",
             "whatsapp_number",
             "email",
@@ -169,6 +183,7 @@ class SiteSerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer):
             "categories",
             "sections",
             "partner_brands",
+            "customer_reviews",
         )
 
     def get_logo_url(self, obj):
@@ -180,5 +195,11 @@ class SiteSerializer(AbsoluteImageUrlMixin, serializers.ModelSerializer):
     def get_banners(self, obj):
         banners = getattr(obj, "homepage_banners", None)
         if banners is None:
-            banners = obj.banners.filter(is_active=True, show_on_homepage=True).order_by("sort_order", "id")
+            banners = obj.banners.filter(is_active=True, show_on_homepage=True, category__isnull=True, placement=Banner.Placement.HERO).order_by("sort_order", "id")
+        return BannerSerializer(banners, many=True, context=self.context).data
+
+    def get_promo_banners(self, obj):
+        banners = getattr(obj, "promotional_banners", None)
+        if banners is None:
+            banners = obj.banners.filter(is_active=True, show_on_homepage=True, placement=Banner.Placement.PROMO).order_by("sort_order", "id")
         return BannerSerializer(banners, many=True, context=self.context).data

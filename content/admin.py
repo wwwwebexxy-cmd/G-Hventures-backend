@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Banner, Category, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
+from .models import Banner, Category, CustomerReview, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
 
 
 class GHVenturesAdminSite(admin.AdminSite):
@@ -202,7 +202,15 @@ class PartnerBrandAdmin(ImagePreviewAdminMixin, admin.ModelAdmin):
 
 @admin.register(Banner)
 class BannerAdmin(ImagePreviewAdminMixin, admin.ModelAdmin):
-    list_display = ("title", "site", "category", "show_on_homepage", "sort_order", "is_active")
+    list_display = ("title", "site", "placement", "category", "show_on_homepage", "sort_order", "is_active")
     list_filter = ("site", "category", "show_on_homepage", "is_active")
     search_fields = ("title", "body", "site__name", "category__name")
+    readonly_fields = ("image_preview",)
+
+
+@admin.register(CustomerReview)
+class CustomerReviewAdmin(ImagePreviewAdminMixin, admin.ModelAdmin):
+    list_display = ("customer_name", "site", "service_name", "rating", "sort_order", "is_active")
+    list_filter = ("site", "is_active")
+    search_fields = ("customer_name", "quote", "service_name")
     readonly_fields = ("image_preview",)

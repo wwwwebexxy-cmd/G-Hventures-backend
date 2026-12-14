@@ -1,4 +1,4 @@
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.text import slugify
 
@@ -112,6 +112,11 @@ class Category(models.Model):
 
 
 class Banner(models.Model):
+    class Placement(models.TextChoices):
+        HERO = "hero", "Homepage hero"
+        PROMO = "promo", "Homepage promotion"
+        CATEGORY = "category", "Category feature banner"
+
     site = models.ForeignKey(Site, related_name="banners", on_delete=models.CASCADE)
     category = models.ForeignKey(
         Category,
@@ -131,6 +136,7 @@ class Banner(models.Model):
     image_alt = models.CharField(max_length=180, blank=True)
     button_label = models.CharField(max_length=80, blank=True)
     button_url = models.CharField(max_length=240, blank=True)
+    placement = models.CharField(max_length=12, choices=Placement.choices, default=Placement.HERO)
     show_on_homepage = models.BooleanField(default=False)
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
@@ -284,3 +290,27 @@ class PartnerBrand(models.Model):
 
     def __str__(self):
         return f"{self.site.name}: {self.name}"
+
+
+class CustomerReview(models.Model):
+    site = models.ForeignKey(Site, related_name="customer_reviews", on_delete=models.CASCADE)
+    customer_name = models.CharField(max_length=100)
+    service_name = models.CharField(max_length=120, blank=True)
+    location = models.CharField(max_length=100, blank=True)
+    quote = models.TextField()
+    rating = models.PositiveSmallIntegerField(default=5, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    image = models.ImageField(
+        upload_to="reviews/",
+        blank=True,
+        null=True,
+        validators=[validate_uploaded_image],
+    )
+    image_alt = models.CharField(max_length=180, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def __str__(self):
+        return f"{self.site.name}: {self.customer_name}"

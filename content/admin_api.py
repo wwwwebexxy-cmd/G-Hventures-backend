@@ -11,7 +11,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.authentication import SessionAuthentication
 
-from .models import Banner, Category, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
+from .models import Banner, Category, CustomerReview, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
 
 
 class IsActiveSuperuser(BasePermission):
@@ -106,8 +106,11 @@ class AdminBannerSerializer(AdminModelSerializer):
     def validate(self, attrs):
         site = attrs.get("site", getattr(self.instance, "site", None))
         category = attrs.get("category", getattr(self.instance, "category", None))
+        placement = attrs.get("placement", getattr(self.instance, "placement", Banner.Placement.HERO))
         if category and site and category.site_id != site.id:
             raise serializers.ValidationError({"category": "Choose a category from the selected website."})
+        if placement == Banner.Placement.CATEGORY and not category:
+            raise serializers.ValidationError({"category": "Choose the category for this feature banner."})
         return attrs
 
 
@@ -120,6 +123,14 @@ class AdminSiteSectionSerializer(AdminModelSerializer):
 class AdminPartnerBrandSerializer(AdminModelSerializer):
     class Meta:
         model = PartnerBrand
+        fields = "__all__"
+
+
+class AdminCustomerReviewSerializer(AdminModelSerializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+
+    class Meta:
+        model = CustomerReview
         fields = "__all__"
 
 
@@ -164,6 +175,11 @@ class AdminSiteSectionViewSet(SuperuserModelViewSet):
 class AdminPartnerBrandViewSet(SuperuserModelViewSet):
     queryset = PartnerBrand.objects.select_related("site").all()
     serializer_class = AdminPartnerBrandSerializer
+
+
+class AdminCustomerReviewViewSet(SuperuserModelViewSet):
+    queryset = CustomerReview.objects.select_related("site").all()
+    serializer_class = AdminCustomerReviewSerializer
 
 
 @require_GET

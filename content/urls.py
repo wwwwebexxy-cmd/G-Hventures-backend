@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .admin_api import (
     AdminBannerViewSet,
     AdminCategoryViewSet,
+    AdminCustomerReviewViewSet,
     AdminPartnerBrandViewSet,
     AdminServiceCardViewSet,
     AdminSiteSectionViewSet,
@@ -26,6 +27,7 @@ router.register("admin/services", AdminServiceCardViewSet, basename="admin-servi
 router.register("admin/banners", AdminBannerViewSet, basename="admin-banner")
 router.register("admin/sections", AdminSiteSectionViewSet, basename="admin-section")
 router.register("admin/partners", AdminPartnerBrandViewSet, basename="admin-partner")
+router.register("admin/reviews", AdminCustomerReviewViewSet, basename="admin-review")
 
 urlpatterns = [
     *router.urls,

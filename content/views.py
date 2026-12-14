@@ -2,7 +2,7 @@ from django.db.models import Prefetch
 from rest_framework.permissions import AllowAny
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
-from .models import Banner, Category, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
+from .models import Banner, Category, CustomerReview, PartnerBrand, ServiceCard, Site, SiteSection, Subcategory
 from .serializers import SiteSerializer
 
 
@@ -26,7 +26,7 @@ class SiteViewSet(ReadOnlyModelViewSet):
             .order_by("sort_order", "name")
             .prefetch_related(
                 Prefetch("subcategories", queryset=active_subcategories, to_attr="all_subcategories"),
-                Prefetch("banners", queryset=active_banners, to_attr="active_banners"),
+                Prefetch("banners", queryset=active_banners.exclude(placement=Banner.Placement.PROMO), to_attr="active_banners"),
             )
         )
         return (
@@ -36,8 +36,13 @@ class SiteViewSet(ReadOnlyModelViewSet):
                 Prefetch("categories", queryset=active_categories),
                 Prefetch(
                     "banners",
-                    queryset=active_banners.filter(show_on_homepage=True),
+                    queryset=active_banners.filter(show_on_homepage=True, category__isnull=True, placement=Banner.Placement.HERO),
                     to_attr="homepage_banners",
+                ),
+                Prefetch(
+                    "banners",
+                    queryset=active_banners.filter(show_on_homepage=True, placement=Banner.Placement.PROMO),
+                    to_attr="promotional_banners",
                 ),
                 Prefetch(
                     "sections",
@@ -46,6 +51,10 @@ class SiteViewSet(ReadOnlyModelViewSet):
                 Prefetch(
                     "partner_brands",
                     queryset=PartnerBrand.objects.filter(is_active=True).order_by("sort_order", "name"),
+                ),
+                Prefetch(
+                    "customer_reviews",
+                    queryset=CustomerReview.objects.filter(is_active=True).order_by("sort_order", "id"),
                 ),
             )
         )

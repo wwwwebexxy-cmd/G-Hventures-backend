@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
 
@@ -127,6 +130,11 @@ CATALOG = {
                 ("Bridal and Makeup", ["Makeup service enquiry", "Bridal service enquiry"]),
                 ("Facial and Skin Care", ["Facial service enquiry", "Skin care service enquiry"]),
                 ("Manicure and Pedicure", ["Manicure service enquiry", "Pedicure service enquiry"]),
+                ("Women Salon at Home", ["Women salon service enquiry"]),
+                ("Spa for Women", ["Spa service enquiry"]),
+                ("Men Salon at Home", ["Men salon service enquiry"]),
+                ("Massage for Men", ["Massage service enquiry"]),
+                ("Hair Studio", ["Hair styling enquiry"]),
             ],
         ),
         (
@@ -271,6 +279,8 @@ CATALOG = {
     ],
 }
 
+BEAUTY_IMAGE_DIR = Path(__file__).resolve().parents[2] / "seed_assets" / "alexa_beauty"
+
 HOMEPAGE_BANNERS = [
     {
         "title": "Appliance care, right at home.",
@@ -363,6 +373,10 @@ class Command(BaseCommand):
                             slug=slugify(subcategory_name),
                             defaults={"name": subcategory_name, "sort_order": subcategory_order},
                         )
+                    beauty_image = BEAUTY_IMAGE_DIR / f"{slugify(subcategory_name)}.webp"
+                    if site_slug == "alexa" and icon_key == "beauty" and beauty_image.is_file() and not subcategory.image:
+                        with beauty_image.open("rb") as image_file:
+                            subcategory.image.save(f"alexa-{beauty_image.name}", File(image_file), save=True)
                     for service_order, title in enumerate(service_titles):
                         seller_service = title.startswith(("Amazon Seller", "ONDC Seller"))
                         details = (
@@ -376,7 +390,7 @@ class Command(BaseCommand):
                                 else "Contact us on WhatsApp to confirm availability and service details."
                             )
                         )
-                        ServiceCard.objects.get_or_create(
+                        service, _ = ServiceCard.objects.get_or_create(
                             subcategory=subcategory,
                             slug=slugify(title),
                             defaults={
@@ -392,9 +406,13 @@ class Command(BaseCommand):
                                 "is_featured": title in FEATURED_SERVICES,
                             },
                         )
+                        if site_slug == "alexa" and icon_key == "beauty" and beauty_image.is_file() and not service.image:
+                            service.image = subcategory.image.name
+                            service.save(update_fields=("image",))
 
         appliance = Category.objects.filter(site=sites["alexa"], slug="appliance-care").first()
         if appliance:
+            Subcategory.objects.filter(category=appliance, slug="television", name="Television").update(name="LED TV")
             refrigerator, _ = Subcategory.objects.get_or_create(
                 category=appliance,
                 slug="refrigerator",
