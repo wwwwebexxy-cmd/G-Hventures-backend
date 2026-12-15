@@ -2,6 +2,7 @@ from pathlib import Path
 
 from django.core.files import File
 from django.core.management.base import BaseCommand
+from django.core.management import call_command
 from django.utils.text import slugify
 
 from content.models import Banner, Category, ServiceCard, Site, SiteSection, Subcategory
@@ -465,4 +466,5 @@ class Command(BaseCommand):
                 },
             )
 
+        call_command("sync_alexa_visuals")
         self.stdout.write(self.style.SUCCESS("Starter content is ready. Existing admin edits were preserved."))
