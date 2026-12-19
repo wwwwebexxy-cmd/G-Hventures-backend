@@ -7,6 +7,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework import serializers, viewsets
+from rest_framework import mixins
 from rest_framework.permissions import BasePermission
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.authentication import SessionAuthentication
@@ -140,7 +141,7 @@ class SuperuserModelViewSet(viewsets.ModelViewSet):
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
 
-class AdminSiteViewSet(viewsets.ReadOnlyModelViewSet):
+class AdminSiteViewSet(mixins.UpdateModelMixin, viewsets.ReadOnlyModelViewSet):
     authentication_classes = (SessionAuthentication,)
     permission_classes = (IsActiveSuperuser,)
     queryset = Site.objects.all()
